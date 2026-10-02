@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-10-02
+
+**版本类型**: PATCH (Build Portability — 三方库解析链可移植化；零 API 变更)
+
+> **版本说明**: v3.0.1 不变更任何公共 API / ABI / 架构契约。
+> 核心目标: 让同一份 CMakeLists 在开发者本地 (Windows/MinGW)、CI (Ubuntu)
+> 与其他机器上零改动 configure，三方库解析全部收敛为声明式备选链。
+
+---
+
+### P0: SOUL_THIRDPARTY_DIR 三方库目录变量
+
+- 新增 `SOUL_THIRDPARTY_DIR` 缓存变量 (PATH)
+  - 默认指向开发者本机路径 (G:/MinGW)，保留本地便利
+  - CI / 其他机器不传该变量或显式设空 (`cmake -DSOUL_THIRDPARTY_DIR=`)
+    将跳过本地路径，全部走 find_package / FetchContent，保证可移植性
+  - 硬编码路径从构建逻辑中清除，仅作为该变量的默认值出现
+
+### P0: nlohmann/json 三级备选链统一
+
+- 1. `find_package(nlohmann_json 3.10.0)` — CI 通过 apt install nlohmann-json3-dev
+- 2. `${SOUL_THIRDPARTY_DIR}/nlohmann` — 开发者本地预装 (header-only INTERFACE 库)
+- 3. FetchContent Git shallow clone (v3.11.3) — 最终备选
+- 三种来源统一导出: `install(TARGETS nlohmann_json EXPORT SoulCoreKitTargets)`
+  确保 `install(EXPORT SoulCoreKitTargets)` 在任一来源下成立
+
+### P0: spdlog 两级备选链
+
+- 移除本机 G:/MinGW/spdlog 死代码，本机不预装
+- 1. `find_package(spdlog 1.12.0)` — CI 通过 apt install libspdlog-dev
+- 2. FetchContent Git shallow clone (v1.14.1)
+- FetchContent 来源统一导出至 `SoulCoreKitTargets`
+
+### 验证
+
+- 本地 configure (MinGW Makefiles, Qt 6.5.3, mingw1120): nlohmann 走本地预装分支、
+  spdlog 走 FetchContent 分支，四层架构检查 (sc_check_architecture) PASS
+- `SOUL_THIRDPARTY_DIR=` 空值路径 (强制 find_package/FetchContent) 已通过
+  build_verify_tp_empty* 独立构建目录验证
+
+---
+
 ## [3.0.0] - 2026-08-09
 
 **版本类型**: MAJOR (API / Architecture Freeze; ABI Baseline Prepared)

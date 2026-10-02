@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(SoulCoreKit
-    VERSION 3.0.0
+    VERSION 3.0.1
     DESCRIPTION "面向 CS + BS 场景的 C++/Qt 通用应用基础平台"
     LANGUAGES CXX
 )
@@ -33,6 +33,21 @@ if(QT6_DIR)
     list(APPEND CMAKE_PREFIX_PATH "${QT6_DIR}")
 endif()
 
+# ============================================================================
+# SOUL_THIRDPARTY_DIR — 三方库本地预装目录 (v3.0.1 可移植化)
+# ============================================================================
+# 默认指向开发者本机路径 (G:/MinGW) 以保留本地便利:
+#   - nlohmann/json 从 ${SOUL_THIRDPARTY_DIR}/nlohmann 解析
+#   - spdlog 本机不预装, 走 find_package / FetchContent
+# CI / 其他机器若不传该变量(或显式设为空), 将跳过本地路径,
+# 全部依赖 find_package / FetchContent, 保证可移植性。
+#
+# 用法:
+#   cmake -DSOUL_THIRDPARTY_DIR=               # 强制走 find_package/FetchContent
+#   cmake -DSOUL_THIRDPARTY_DIR=/opt/vendor     # 自定义第三方目录
+set(SOUL_THIRDPARTY_DIR "G:/MinGW"
+    CACHE PATH "SoulCoreKit third-party vendor directory (developer-local). Set empty to force find_package/FetchContent")
+
 find_package(Qt6 REQUIRED COMPONENTS Core Network WebSockets Sql Xml)
 
 # AUTOMOC 必须在 find_package(Qt6) 之后设置以确保 Qt6 的 CMake 模块不会覆盖
@@ -40,27 +55,21 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOMOC_MOC_OPTIONS "-I${CMAKE_SOURCE_DIR}/include")
 
 # ============================================================================
-# nlohmann/json - 全局 JSON 处理(v1.9.2 统一 JSON 方案)
+# nlohmann/json - 全局 JSON 处理 (v1.9.2 统一 JSON 方案)
 # ============================================================================
 # 用于配置、RPC、认证、存储等所有非 UI 模块的 JSON 序列化。
 # Qt JSON (QJsonDocument/QJsonObject) 仅保留用于 UI 临时数据序列化。
-# nlohmann/json 是 header-only 库,三级备选策略:
+# nlohmann/json 是 header-only 库, 三级备选策略:
 #   1. find_package(nlohmann_json) — CI 环境通过 apt install nlohmann-json3-dev
-#   2. 本地预装路径 G:/MinGW/nlohmann — 开发者本地 Windows 环境
-#   3. FetchContent Git shallow clone — 最终备选,需网络访问 GitHub
+#   2. ${SOUL_THIRDPARTY_DIR}/nlohmann — 开发者本地预装 (默认 G:/MinGW)
+#   3. FetchContent Git shallow clone — 最终备选, 需网络访问 GitHub
 find_package(nlohmann_json 3.10.0 QUIET)
 if(nlohmann_json_FOUND)
     message(STATUS "Using nlohmann/json v${nlohmann_json_VERSION} via find_package")
-elseif(EXISTS "G:/MinGW/nlohmann/json.hpp")
-    message(STATUS "Using local nlohmann/json from G:/MinGW/nlohmann")
+elseif(SOUL_THIRDPARTY_DIR AND EXISTS "${SOUL_THIRDPARTY_DIR}/nlohmann/json.hpp")
+    message(STATUS "Using local nlohmann/json from ${SOUL_THIRDPARTY_DIR}/nlohmann")
     add_library(nlohmann_json INTERFACE)
-    target_include_directories(nlohmann_json INTERFACE "G:/MinGW")
-    add_library(nlohmann_json::nlohmann_json ALIAS nlohmann_json)
-    install(TARGETS nlohmann_json EXPORT SoulCoreKitTargets)
-elseif(EXISTS "${CMAKE_SOURCE_DIR}/build_closure/_deps/nlohmann_json-src/single_include/nlohmann/json.hpp")
-    message(STATUS "Using cached nlohmann/json from build_closure/_deps/nlohmann_json-src")
-    add_library(nlohmann_json INTERFACE)
-    target_include_directories(nlohmann_json INTERFACE "${CMAKE_SOURCE_DIR}/build_closure/_deps/nlohmann_json-src/single_include")
+    target_include_directories(nlohmann_json INTERFACE "${SOUL_THIRDPARTY_DIR}")
     add_library(nlohmann_json::nlohmann_json ALIAS nlohmann_json)
     install(TARGETS nlohmann_json EXPORT SoulCoreKitTargets)
 else()
@@ -75,30 +84,22 @@ else()
     )
     set(JSON_BuildTests OFF CACHE INTERNAL "")
     FetchContent_MakeAvailable(nlohmann_json)
+    # 统一导出 nlohmann_json target, 确保 install(EXPORT SoulCoreKitTargets) 在
+    # find_package / 本地路径 / FetchContent 三种来源下都能成立 (v3.0.1)。
+    install(TARGETS nlohmann_json EXPORT SoulCoreKitTargets)
     message(STATUS "nlohmann/json v3.11.3 fetched via FetchContent successfully")
 endif()
 
 # ============================================================================
 # spdlog - 高性能结构化日志库 (v1.9.3 集成)
 # ============================================================================
-# 替代自研 Logger,提供 fmt 风格格式化 / 异步日志 / JSON 输出
-# 三级备选策略:
+# 替代自研 Logger, 提供 fmt 风格格式化 / 异步日志 / JSON 输出
+# 两级备选策略 (本机不预装 spdlog, 移除 G:/MinGW/spdlog 死代码):
 #   1. find_package(spdlog) — CI 环境通过 apt install libspdlog-dev
-#   2. 本地预装路径 G:/MinGW/spdlog — 开发者本地 Windows 环境
-#   3. FetchContent Git shallow clone — 最终备选,需网络访问 GitHub
+#   2. FetchContent Git shallow clone — 最终备选, 需网络访问 GitHub
 find_package(spdlog 1.12.0 QUIET)
 if(spdlog_FOUND)
     message(STATUS "Using spdlog v${spdlog_VERSION} via find_package")
-elseif(EXISTS "G:/MinGW/spdlog/include/spdlog/spdlog.h")
-    message(STATUS "Using local spdlog from G:/MinGW/spdlog")
-    add_library(spdlog INTERFACE)
-    target_include_directories(spdlog INTERFACE "G:/MinGW/spdlog/include")
-    add_library(spdlog::spdlog ALIAS spdlog)
-    install(TARGETS spdlog EXPORT SoulCoreKitTargets)
-elseif(EXISTS "${CMAKE_SOURCE_DIR}/build_closure/_deps/spdlog-src/include/spdlog/spdlog.h")
-    message(STATUS "Using cached spdlog from build_closure/_deps/spdlog-src")
-    add_subdirectory("${CMAKE_SOURCE_DIR}/build_closure/_deps/spdlog-src" "${CMAKE_SOURCE_DIR}/build_closure/_deps/spdlog-build")
-    install(TARGETS spdlog EXPORT SoulCoreKitTargets)
 else()
     message(STATUS "Fetching spdlog v1.14.1 via FetchContent (shallow clone)...")
     include(FetchContent)

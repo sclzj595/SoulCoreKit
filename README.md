@@ -1,10 +1,10 @@
-# SoulCoreKit v3.0.0
+# SoulCoreKit v3.0.1
 
 > **面向 CS + BS 场景的 C++/Qt 通用应用基础平台** — 首个 MAJOR 稳定版本。
 > API / ABI / Architecture Frozen。
 
 [![License](https://img.shields.io/github/license/sclzj595/SoulCoreKit.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](https://github.com/sclzj595/SoulCoreKit)
+[![Version](https://img.shields.io/badge/version-3.0.1-blue.svg)](https://github.com/sclzj595/SoulCoreKit)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-blue.svg)](https://github.com/sclzj595/SoulCoreKit)
 [![C++ Version](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B17)
 [![Qt Version](https://img.shields.io/badge/Qt-6.5.3%20LTS-blue.svg)](https://www.qt.io)
@@ -925,7 +925,7 @@ SoulCoreKit 基于 [MIT License](LICENSE) 开源。
 ---
 
 **项目**: SoulCoreKit  
-**版本**: v3.0.0 (首个 MAJOR 稳定版本 — API / ABI / Architecture Frozen)  
+**版本**: v3.0.1 (基于 v3.0.0 首个 MAJOR 稳定版本 — API / ABI / Architecture Frozen)  
 **定位**: 面向 CS + BS 场景的 C++/Qt 通用应用基础平台  
 **维护**: SoulCoreKit Team  
 **联系**: soulcorekit@gmail.com
