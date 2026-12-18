@@ -19,7 +19,7 @@
 if(NOT DEFINED QT_ROOT)
     # 常见安装位置探测
     foreach(_candidate
-            "F:/IDE.2/QT"
+            "F:/Apps/QT"
             "C:/Qt"
             "D:/Qt"
             "G:/Qt")
