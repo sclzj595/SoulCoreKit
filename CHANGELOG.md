@@ -5,7 +5,60 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.1] - 2026-10-02
+## [3.1.0] - 2026-10-02
+
+**版本类型**: MINOR (R1 需求触发制第一片 — RedisCache 全链路落地; 新增 API, 不破坏冻结契约)
+
+> **版本说明**: 激活 M9 Backlog 之 R1 (MessageBus MQ Adapter) 的第一片。
+> 偿还 v2.9.2 遗留的唯一接口债: `RedisCache` 从 Stub 变为完整实现。
+> 零外部依赖 — 自研 RESP v2 协议客户端, 不引入 hiredis (与 kafka_adapter
+> "最小依赖"设计原则一致)。
+
+---
+
+### P0: RespClient — 自研 RESP v2 协议客户端 (新增)
+
+- 新增 `soul/cache/resp_client.h/.cpp` — Redis 序列化协议完整客户端:
+  - RESP2 全类型响应解析 (SimpleString / Error / Integer / Bulk / Array / Nil)
+  - 惰性连接 + 失败冷却 (cooldown 默认 500ms, 后端宕机时快速失败防雪崩)
+  - 管道 (pipeline) 批量执行: 一次写入多条命令统一读取响应
+  - AUTH / SELECT 连接握手, 连接字符串解析 (tcp://host:port, IPv6 字面量)
+  - QTcpSocket 阻塞 IO (waitFor* 系列, 无事件循环要求), 内部互斥串行化
+- 线程安全: Thread-Safe — 一问一答模式
+
+### P0: RedisCache 完整实现 (v2.9.2 Stub → v3.1.0 落地)
+
+- ICache 全接口实现, 命令映射:
+  - `get` → GET / `put` → SET [PX ttl] / `remove` → DEL / `contains` → EXISTS
+  - `getMany` → MGET (批量读) / `putMany` → pipeline SET (批量写)
+  - `size` → DBSIZE (整库快照) / `clear` → SCAN MATCH + 批量 DEL
+- `clear()` 前缀安全: 仅删除本实例键前缀命名空间内的键, 不使用 FLUSHDB
+  (避免误伤共享 Redis 实例上的其他应用数据)
+- `createHealthIndicator()`: v2.9.2 返回 nullptr → v3.1.0 返回真实
+  LambdaHealthIndicator (PING + 延迟测量 + latency_ms 详情, weak_ptr
+  生命周期安全, 指示器可独立于缓存实例存活)
+- `setTimeouts()` 新增: 连接与 IO 超时可配置
+- 失败模型契约保持 (icache.h v2.9.2): 后端不可用 → Err(NotConnected /
+  ConnectionRefused / Timeout); 未命中 → Ok(nullopt); Redis -ERR →
+  Err(DatabaseError); stats.errorCount / lastError 全量统计
+- 修正: `IHealthIndicator` 前向声明归属 (sc::cache → sc::)
+
+### P0: 构建系统
+
+- 移除 `SOULCOREKIT_ENABLE_REDIS` 选项与 hiredis 依赖 (零依赖实现无需开关)
+- `soul_cache` 链接 `Qt6::Network` (PRIVATE)
+
+### 测试
+
+- 重写 `tests/unit/test_redis_cache.cpp`: 进程内 MiniRedisServer
+  (独立线程手动轮询的 RESP2 mock 服务器, 支持 SET PX 过期 / SCAN glob /
+  MGET / DBSIZE), 无需外部 Redis, 17 用例全链路覆盖:
+  - PING / 往返 / 未命中语义 / TTL(显式+默认) / remove / contains
+  - getMany / putMany / 键前缀隔离 / clear 前缀安全 / size
+  - 二进制安全 (\r\n + 非 UTF-8 字节) / 后端不可用 Err / 失败冷却
+  / HealthIndicator (UP + latency + 析构后不悬挂) / stats 汇总
+
+---
 
 **版本类型**: PATCH (Build Portability — 三方库解析链可移植化；零 API 变更)
 
