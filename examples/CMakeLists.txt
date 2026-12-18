@@ -45,6 +45,13 @@ add_executable(bs_backend bs_backend/bs_backend_main.cpp)
 target_link_libraries(bs_backend PRIVATE SoulCoreKit)  # BS 场景: 不含 UI/CS
 windeployqt_post_build(bs_backend FALSE)
 
+# --- Bluetooth BLE 扫描 / GATT 门面示例 ---
+if(TARGET soul_bluetooth)
+    add_executable(ble_scanner_demo ble_scanner_demo.cpp)
+    target_link_libraries(ble_scanner_demo PRIVATE soul_bluetooth soul_core Qt6::Core)
+    windeployqt_post_build(ble_scanner_demo FALSE)
+endif()
+
 # --- CLI / Headless 场景: 最小依赖示例 [v2.7.0 新增] ---
 add_executable(cli_tool cli/cli_main.cpp)
 target_link_libraries(cli_tool PRIVATE SoulCoreKit)  # CLI: 不含 UI/CS

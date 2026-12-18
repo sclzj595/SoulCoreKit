@@ -27,3 +27,9 @@ target_include_directories(soul_network_protocol PUBLIC
 
 target_compile_definitions(soul_network_protocol PUBLIC SC_NETWORK_STATIC_LIB)
 target_link_libraries(soul_network_protocol PUBLIC soul_core soul_network_core Qt6::Network Qt6::WebSockets)
+
+# Bluetooth 薄壳：仅在 soul_bluetooth 具备 Qt Bluetooth 后端时启用
+if(SOUL_ENABLE_BLUETOOTH AND TARGET soul_bluetooth AND TARGET Qt6::Bluetooth)
+    target_link_libraries(soul_network_protocol PUBLIC soul_bluetooth)
+    target_compile_definitions(soul_network_protocol PUBLIC SOUL_HAS_PROTOCOL_BLUETOOTH=1)
+endif()

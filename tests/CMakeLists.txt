@@ -193,7 +193,7 @@ soul_add_test(test_storage             SOUL_LIBS soul_storage soul_core         
 # --- Cache ---
 soul_add_test(test_cache               SOUL_LIBS soul_storage soul_core                  LABELS "unit;cache")
 soul_add_test(test_soul_cache          SOUL_LIBS soul_cache soul_core soul_logging       LABELS "unit;cache")
-soul_add_test(test_redis_cache          SOUL_LIBS soul_cache soul_core                   LABELS "unit;cache;redis")  # v2.9.2
+soul_add_test(test_redis_cache          SOUL_LIBS soul_cache soul_core  QT_LIBS Qt6::Network  LABELS "unit;cache;redis")  # v2.9.2 → v3.1.0 全链路 (mini RESP mock server)
 
 # v2.9.3: Service Discovery 测试
 soul_add_test(test_discovery_lifecycle
@@ -223,6 +223,17 @@ soul_add_test(test_scheduler           SOUL_LIBS soul_scheduler soul_core soul_d
 
 # --- Plugin ---
 soul_add_test(test_plugin              SOUL_LIBS soul_plugin soul_di soul_core           LABELS "unit;plugin")
+
+# --- Bluetooth ---
+soul_add_test(test_ble_frame_codec     SOUL_LIBS soul_bluetooth soul_core                   LABELS "unit;bluetooth")
+soul_add_test(test_ble_stream_session  SOUL_LIBS soul_bluetooth soul_core                   LABELS "unit;bluetooth")
+soul_add_test(test_ble_codec_smoke     SUBDIR smoke SOUL_LIBS soul_bluetooth soul_core      LABELS "smoke;bluetooth")
+soul_add_test(test_ble_session_smoke   SUBDIR smoke SOUL_LIBS soul_bluetooth soul_core      LABELS "smoke;bluetooth")
+soul_add_test(test_ble_gatt_smoke      SUBDIR smoke SOUL_LIBS soul_bluetooth soul_core      LABELS "smoke;bluetooth")
+if(SOUL_ENABLE_BLUETOOTH AND TARGET Qt6::Bluetooth)
+    soul_add_test(test_ble_qt_compat   SOUL_LIBS soul_bluetooth soul_core QT_LIBS Qt6::Bluetooth LABELS "unit;bluetooth")
+endif()
+soul_add_test(test_bluetooth_client_adapter SOUL_LIBS soul_network soul_network_protocol soul_network_http soul_network soul_core LABELS "unit;bluetooth")
 
 # ============================================================================
 # Integration Tests — 集成测试 (多模块协作)

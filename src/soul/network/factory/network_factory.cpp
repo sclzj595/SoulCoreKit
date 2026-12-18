@@ -66,7 +66,7 @@ NetworkFactory::Protocol NetworkFactory::detectProtocol(const QUrl& url) {
     if (scheme == "wss") return Protocol::WSS;
     if (scheme == "mqtt") return Protocol::MQTT;
     if (scheme == "mqtts") return Protocol::MQTTS;
-    if (scheme == "bluetooth") return Protocol::Bluetooth;
+    if (scheme == "bluetooth" || scheme == "ble") return Protocol::Bluetooth;
     if (scheme == "serial") return Protocol::SerialPort;
     if (scheme == "pipe") return Protocol::NamedPipe;
     return Protocol::HTTP;
