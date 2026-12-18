@@ -37,6 +37,7 @@ set(SC_LAYER_INFRASTRUCTURE
     soul_network_http
     soul_network_protocol
     soul_network
+    soul_bluetooth
     soul_data
     soul_database
     soul_orm

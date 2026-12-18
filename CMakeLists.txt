@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(SoulCoreKit
-    VERSION 3.0.1
+    VERSION 3.1.0
     DESCRIPTION "面向 CS + BS 场景的 C++/Qt 通用应用基础平台"
     LANGUAGES CXX
 )
@@ -36,7 +36,7 @@ endif()
 # ============================================================================
 # SOUL_THIRDPARTY_DIR — 三方库本地预装目录 (v3.0.1 可移植化)
 # ============================================================================
-# 默认指向开发者本机路径 (G:/MinGW) 以保留本地便利:
+# 默认指向开发者本机路径 (F:/Toolchain/MinGW) 以保留本地便利:
 #   - nlohmann/json 从 ${SOUL_THIRDPARTY_DIR}/nlohmann 解析
 #   - spdlog 本机不预装, 走 find_package / FetchContent
 # CI / 其他机器若不传该变量(或显式设为空), 将跳过本地路径,
@@ -45,7 +45,7 @@ endif()
 # 用法:
 #   cmake -DSOUL_THIRDPARTY_DIR=               # 强制走 find_package/FetchContent
 #   cmake -DSOUL_THIRDPARTY_DIR=/opt/vendor     # 自定义第三方目录
-set(SOUL_THIRDPARTY_DIR "G:/MinGW"
+set(SOUL_THIRDPARTY_DIR "F:/Toolchain/MinGW"
     CACHE PATH "SoulCoreKit third-party vendor directory (developer-local). Set empty to force find_package/FetchContent")
 
 find_package(Qt6 REQUIRED COMPONENTS Core Network WebSockets Sql Xml)
@@ -61,7 +61,7 @@ set(CMAKE_AUTOMOC_MOC_OPTIONS "-I${CMAKE_SOURCE_DIR}/include")
 # Qt JSON (QJsonDocument/QJsonObject) 仅保留用于 UI 临时数据序列化。
 # nlohmann/json 是 header-only 库, 三级备选策略:
 #   1. find_package(nlohmann_json) — CI 环境通过 apt install nlohmann-json3-dev
-#   2. ${SOUL_THIRDPARTY_DIR}/nlohmann — 开发者本地预装 (默认 G:/MinGW)
+#   2. ${SOUL_THIRDPARTY_DIR}/nlohmann — 开发者本地预装 (默认 F:/Toolchain/MinGW)
 #   3. FetchContent Git shallow clone — 最终备选, 需网络访问 GitHub
 find_package(nlohmann_json 3.10.0 QUIET)
 if(nlohmann_json_FOUND)
@@ -94,12 +94,19 @@ endif()
 # spdlog - 高性能结构化日志库 (v1.9.3 集成)
 # ============================================================================
 # 替代自研 Logger, 提供 fmt 风格格式化 / 异步日志 / JSON 输出
-# 两级备选策略 (本机不预装 spdlog, 移除 G:/MinGW/spdlog 死代码):
+# 两级备选策略 (本机不预装 spdlog, 移除 F:/Toolchain/MinGW/spdlog 死代码):
 #   1. find_package(spdlog) — CI 环境通过 apt install libspdlog-dev
 #   2. FetchContent Git shallow clone — 最终备选, 需网络访问 GitHub
 find_package(spdlog 1.12.0 QUIET)
 if(spdlog_FOUND)
     message(STATUS "Using spdlog v${spdlog_VERSION} via find_package")
+elseif(SOUL_THIRDPARTY_DIR AND EXISTS "${SOUL_THIRDPARTY_DIR}/spdlog/CMakeLists.txt")
+    message(STATUS "Using local spdlog from ${SOUL_THIRDPARTY_DIR}/spdlog")
+    set(SPDLOG_BUILD_EXAMPLE OFF CACHE INTERNAL "")
+    set(SPDLOG_BUILD_TESTS OFF CACHE INTERNAL "")
+    set(SPDLOG_FMT_EXTERNAL OFF CACHE INTERNAL "")
+    add_subdirectory("${SOUL_THIRDPARTY_DIR}/spdlog" spdlog_vendor_build)
+    install(TARGETS spdlog EXPORT SoulCoreKitTargets)
 else()
     message(STATUS "Fetching spdlog v1.14.1 via FetchContent (shallow clone)...")
     include(FetchContent)
@@ -321,7 +328,8 @@ function(windeployqt_post_build TARGET_NAME IS_TEST)
         COMMAND "${_DEPLOY_SCRIPT}"
             "${_LOCK_DIR}"
             "${WINDEPLOYQT_EXECUTABLE}"
-            "--debug"
+            "$<$<CONFIG:Debug>:--debug>"
+            "$<$<NOT:$<CONFIG:Debug>>:--release>"
             "--no-translations"
             "--no-system-d3d-compiler"
             $<$<BOOL:${IS_TEST}>:--test>
@@ -404,7 +412,11 @@ include(cmake/modules/network_policy.cmake)
 # I03. Network HTTP — HTTP 适配器与拦截器链，依赖 core + network_core + network_policy
 include(cmake/modules/network_http.cmake)
 
-# I04. Network Protocol — 多协议适配 (TCP/WebSocket/MQTT/Bluetooth/Serial/NamedPipe)，依赖 core + network_core
+# I04b. Bluetooth — 蓝牙独立能力库 (帧编解码/流会话/GATT 门面)，依赖 core + Qt6::Core (+ Qt6::Bluetooth 可选)
+# 必须在 network_protocol 之前定义，protocol 的蓝牙薄壳会按需链接 soul_bluetooth
+include(cmake/modules/bluetooth.cmake)
+
+# I04. Network Protocol — 多协议适配 (TCP/WebSocket/MQTT/Bluetooth/Serial/NamedPipe)，依赖 core + network_core (+ soul_bluetooth 可选)
 include(cmake/modules/network_protocol.cmake)
 
 # I05. Network — 网络通信聚合 (HttpClient/WebSocket/TcpClient/Downloader/Uploader)
@@ -559,6 +571,7 @@ target_link_libraries(SoulCoreKit INTERFACE
     soul_event
     # === Infrastructure 层 ===
     soul_network
+    soul_bluetooth
     soul_data
     soul_database
     soul_orm
@@ -648,6 +661,7 @@ include(GNUInstallDirs)
 install(TARGETS SoulCoreKit SoulCoreKitUi SoulCoreKitFull
                 soul_core soul_di soul_logging soul_async soul_event soul_application
                 soul_network soul_network_core soul_network_policy soul_network_http soul_network_protocol
+                soul_bluetooth
                 soul_data soul_database soul_orm soul_storage soul_cache
                 soul_base soul_utils soul_configuration soul_observability soul_validation
                 soul_rpc soul_mq soul_auth soul_plugin soul_scheduler soul_server soul_aop
