@@ -13,6 +13,7 @@
 #include <QCoreApplication>
 #include <QTextStream>
 #include <QTimer>
+#include <memory>
 #include "soul/bluetooth/ble_types.h"
 
 #ifdef SOUL_HAS_BLUETOOTH
@@ -29,7 +30,7 @@ namespace {
 struct Options {
     int timeoutMs = 8000;
     QString connectAddress;
-    QByteArray sendText = QByteArrayLiteral("hello from SoulCoreKit");
+    QByteArray sendText = QByteArrayLiteral("hello");  ///< 默认 ≤20B，兼容未协商 MTU 的 23
 };
 
 Options parseOptions(const QStringList& args) {
@@ -66,7 +67,11 @@ int main(int argc, char* argv[]) {
     QObject::connect(&scanner, &BleScanner::deviceFound, &app,
                      [&out](const BleDeviceInfo& info) {
                          out << "FOUND " << info.address << "  " << info.name
-                             << "  RSSI=" << info.rssi << Qt::endl;
+                             << "  RSSI=" << info.rssi;
+                         if (!info.serviceUuids.isEmpty()) {
+                             out << "  services=[" << info.serviceUuids.join(QStringLiteral(",")) << "]";
+                         }
+                         out << Qt::endl;
                      });
     QObject::connect(&scanner, &BleScanner::errorOccurred, &app,
                      [&out](BleError code, const QString& text) {
@@ -108,19 +113,55 @@ int main(int argc, char* argv[]) {
             QObject::connect(service, &BleService::notification, &app,
                              [&out](const BleUuid& uuid, const QByteArray& value) {
                                  out << "NOTIFY " << uuid.toString() << " "
-                                     << value.size() << "B: " << value << Qt::endl;
+                                     << value.size() << "B hex=" << value.toHex()
+                                     << " text=" << QString::fromUtf8(value) << Qt::endl;
+                             });
+            QObject::connect(service, &BleService::errorOccurred, &app,
+                             [&out](BleError code, const QString& text) {
+                                 out << "SERVICE_ERROR code=" << static_cast<int>(code)
+                                     << " " << text << Qt::endl;
+                             });
+            QObject::connect(service, &BleService::writeFinished, &app,
+                             [&out](const BleUuid& uuid, bool ok) {
+                                 out << "WRITE_FINISHED " << uuid.toString()
+                                     << " ok=" << ok << Qt::endl;
                              });
             QObject::connect(service, &BleService::subscribeFinished, &app,
-                             [&out, service, nusRx, &options](const BleUuid&, bool ok) {
+                             [&out, service, nusRx, &options, connection](const BleUuid&, bool ok) {
                                  out << "SUBSCRIBE " << (ok ? "ok" : "failed") << Qt::endl;
-                                 if (ok) {
-                                     out << "WRITE " << options.sendText.size() << "B" << Qt::endl;
-                                     service->write(nusRx, options.sendText,
-                                                    BleService::WriteMode::WithoutResponse);
+                                 if (!ok) {
+                                     return;
                                  }
+                                 const int mtu = qMax(23, connection->mtu());
+                                 const int maxWrite = qMax(1, mtu - 3);
+                                 const QByteArray payload = options.sendText;
+                                 out << "WRITE " << payload.size()
+                                     << "B in chunks of " << maxWrite << "B" << Qt::endl;
+
+                                 auto* writeTimer = new QTimer(service);
+                                 auto offset = std::make_shared<int>(0);
+                                 QObject::connect(writeTimer, &QTimer::timeout, service,
+                                                  [&out, service, nusRx, payload, maxWrite, offset, writeTimer]() {
+                                                      if (*offset >= payload.size()) {
+                                                          writeTimer->stop();
+                                                          writeTimer->deleteLater();
+                                                          return;
+                                                      }
+                                                      const QByteArray chunk =
+                                                          payload.mid(*offset, maxWrite);
+                                                      *offset += chunk.size();
+                                                      out << "WRITE_CHUNK " << chunk.size()
+                                                          << "B total=" << *offset << "/"
+                                                          << payload.size() << Qt::endl;
+                                                      service->write(
+                                                          nusRx, chunk,
+                                                          BleService::WriteMode::WithoutResponse);
+                                                  });
+                                 writeTimer->start(20);
                              });
             out << "CONNECTED " << connection->deviceInfo().address
-                << " MTU=" << connection->mtu() << Qt::endl;
+                << " MTU=" << connection->mtu()
+                << " ATT_PAYLOAD=" << qMax(1, connection->mtu() - 3) << Qt::endl;
             out << "SUBSCRIBING NUS TX..." << Qt::endl;
             service->subscribe(nusTx, false);
         });
