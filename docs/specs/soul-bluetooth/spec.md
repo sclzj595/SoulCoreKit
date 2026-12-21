@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **状态** | In Progress（M1–M4 代码完成；MSVC 真实 BLE 后端已验证扫描正路径，GATT 连接/订阅待 nRF Connect NUS 外设联调） |
+| **状态** | In Progress（M1–M5 代码完成；MSVC 真实 BLE 后端已验证扫描正路径，GATT 连接/订阅待外设联调；SerialPortAdapter 真实现 + QIODevice 注入测试通过） |
 | **基于版本** | SoulCoreKit v3.1.0 |
 | **日期** | 2026-12-17 |
 | **关联决策** | ① 目标通道为 BLE/NUS 透传 → 采用 Qt6Bluetooth；② 接入形态为独立 `soul_bluetooth` target，Adapter 留在 `soul_network_protocol`；③ 迭代顺序：`ble_types` + `ble_frame_codec` + 单测先行，`ble_stream_session` 次之，GATT 门面随后，Serial 顺延 |
@@ -17,7 +17,7 @@
 | 适配器 | 所在 target | 状态 |
 |---|---|---|
 | TcpClientAdapter / WsClientAdapter / HttpClientAdapter | soul_network_protocol / soul_network_http | ✅ 真实现 |
-| **SerialPortAdapter** | soul_network_protocol | ❌ `NotImplemented` 占位 |
+| **SerialPortAdapter** | soul_network_protocol | ✅ 实现（M5：QSerialPort + QIODevice 注入 + delimiter 半包缓存） |
 | **NamedPipeAdapter** | soul_network_protocol | ❌ `NotImplemented` 占位 |
 | **BluetoothClientAdapter** | soul_network_protocol | ✅ 薄壳实现（M4，映射 BleConnection + BleStreamSession） |
 | MqttClientAdapter | soul_network_protocol | ❌ `NotImplemented` 占位（本轮不做） |
@@ -125,6 +125,7 @@ tests/unit/
   test_ble_stream_session.cpp     # 注入 fake transport，无硬件
   test_ble_qt_compat.cpp          # UUID/错误/CCCD/状态映射，无硬件
   test_bluetooth_client_adapter.cpp # Factory 选路/URL 解析/未连接负路径，无硬件
+  test_serial_port_adapter.cpp     # QIODevice 注入：connect/send/收流/delimiter 半包缓存/重连，无硬件
 examples/
   ble_scanner_demo.cpp
 ```
