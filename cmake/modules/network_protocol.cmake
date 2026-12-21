@@ -33,3 +33,10 @@ if(SOUL_ENABLE_BLUETOOTH AND TARGET soul_bluetooth AND TARGET Qt6::Bluetooth)
     target_link_libraries(soul_network_protocol PUBLIC soul_bluetooth)
     target_compile_definitions(soul_network_protocol PUBLIC SOUL_HAS_PROTOCOL_BLUETOOTH=1)
 endif()
+
+# SerialPort 真实现：Qt6::SerialPort 可选；缺失时仅保留注入 QIODevice 能力
+find_package(Qt6 COMPONENTS SerialPort QUIET)
+if(TARGET Qt6::SerialPort)
+    target_link_libraries(soul_network_protocol PUBLIC Qt6::SerialPort)
+    target_compile_definitions(soul_network_protocol PUBLIC SOUL_HAS_PROTOCOL_SERIAL=1)
+endif()
