@@ -37,7 +37,7 @@
 | # | 项 | 类别 | 说明 |
 |---|---|---|---|
 | 1 | BLE GATT 真机联调 | 功能缺口 | M3/M4 门面仅编译 + 负路径验证; 正路径需 NUS 外设, 重点盯 MTU 20B 写上限与 CCCD 时序 |
-| 2 | NamedPipeAdapter / MqttClientAdapter | 占位 | 通信矩阵仍留 2 个占位; NamedPipe 可复用 M5 的 QIODevice 注入模式 |
+| 2 | NamedPipeAdapter / MqttClientAdapter | 占位 | NamedPipeAdapter 已实现（QLocalSocket，pipe://name 或 pipe:///path，QLocalServer 回环测试 6/6，MinGW + MSVC Release 通过）；通信矩阵仅余 MqttClientAdapter 占位 |
 | 3 | MSVC 构建脚本未入库 | 工程 | `build_msvc_ninja/*.bat` 被 `build_*` gitignore 规则忽略, 建议迁移至 `scripts/msvc/` 并入库 |
 | 4 | MinGW 运行时 Dummy 蓝牙后端 | 环境 | MinGW 构建运行时 Qt 报 "Dummy backend"; 真机验证须走 MSVC 或补齐插件部署 |
 | 5 | Redis/RESP 工作区改动未提交 | 工程 | 3.1.0 R1 第一片的 resp_client/redis_cache 代码仍在工作区, 与本验收无关 |

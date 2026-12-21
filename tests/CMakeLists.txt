@@ -235,6 +235,7 @@ if(SOUL_ENABLE_BLUETOOTH AND TARGET Qt6::Bluetooth)
 endif()
 soul_add_test(test_bluetooth_client_adapter SOUL_LIBS soul_network soul_network_protocol soul_network_http soul_network soul_core LABELS "unit;bluetooth")
 soul_add_test(test_serial_port_adapter SOUL_LIBS soul_network soul_network_protocol soul_network_http soul_network soul_core LABELS "unit;serial")
+soul_add_test(test_named_pipe_adapter SOUL_LIBS soul_network soul_network_protocol soul_network_http soul_network soul_core LABELS "unit;namedpipe")
 
 # ============================================================================
 # Integration Tests — 集成测试 (多模块协作)

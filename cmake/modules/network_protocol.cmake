@@ -40,3 +40,6 @@ if(TARGET Qt6::SerialPort)
     target_link_libraries(soul_network_protocol PUBLIC Qt6::SerialPort)
     target_compile_definitions(soul_network_protocol PUBLIC SOUL_HAS_PROTOCOL_SERIAL=1)
 endif()
+
+# NamedPipe 真实现：基于 Qt6::Network 的 QLocalSocket（Windows 命名管道 / Unix 本地套接字）
+target_compile_definitions(soul_network_protocol PUBLIC SOUL_HAS_PROTOCOL_NAMEDPIPE=1)

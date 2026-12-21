@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **状态** | M6 收尾完成（M1–M5 代码完成并分批提交；验收清单见 acceptance.md；MSVC 真实 BLE 后端已验证扫描正路径，GATT 连接/订阅待外设联调；SerialPortAdapter 真实现 + QIODevice 注入测试通过） |
+| **状态** | M6 收尾完成；NamedPipeAdapter 已实现（QLocalSocket + QLocalServer 回环测试，双工具链通过）；MSVC 真实 BLE 后端已验证扫描正路径，GATT 连接/订阅待外设联调；仅余 MQTT 占位 |
 | **基于版本** | SoulCoreKit v3.1.0 |
 | **日期** | 2026-12-17 |
 | **关联决策** | ① 目标通道为 BLE/NUS 透传 → 采用 Qt6Bluetooth；② 接入形态为独立 `soul_bluetooth` target，Adapter 留在 `soul_network_protocol`；③ 迭代顺序：`ble_types` + `ble_frame_codec` + 单测先行，`ble_stream_session` 次之，GATT 门面随后，Serial 顺延 |
