@@ -346,6 +346,7 @@ CS       BS Backend  CS/BS
 | `soul_network_policy` | ALL | 网络策略 | `CircuitBreaker`/`RetryPolicy`/`RateLimiter`/`HeartbeatPolicy`/`TimeoutPolicy` |
 | `soul_network_http` | ALL | HTTP 适配器 | `HttpClientAdapter`/`AuthInterceptor`/`LoggingInterceptor` |
 | `soul_network_protocol` | ALL | 多协议适配 | TCP/WebSocket/MQTT/Bluetooth/Serial/NamedPipe Adapter |
+| `soul_bluetooth` | ALL | BLE 独立能力库 (零 network 依赖) | `BleFrameCodec`/`BleStreamSession`/`BleScanner`/`BleConnection`/`BleService` |
 | `soul_network` | ALL | 网络通信聚合 | `HttpClient`/`WebSocket`/`TcpClient`/`Downloader`/`Uploader`/`ConnectionPool` |
 
 #### 数据基础设施
@@ -417,7 +418,7 @@ CS       BS Backend  CS/BS
 | 组件 | 版本 | 说明 |
 |------|------|------|
 | C++ 编译器 | GCC 11+ / Clang 14+ / MSVC 2019 (VC142) | 严格工具链锁定 |
-| Qt | 6.5.3 LTS | Core/Network/WebSockets/Sql (Widgets 可选) |
+| Qt | 6.5.3 LTS | Core/Network/WebSockets/Sql (Widgets 可选; Bluetooth/SerialPort 可选 — 蓝牙/串口适配器, 缺失时对应能力自动停用) |
 | CMake | 3.16+ | 构建系统 |
 | C++ 标准 | C++17 | 严禁 C++20+ 未验证特性 |
 

@@ -100,6 +100,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+### P0: soul_bluetooth 蓝牙框架 + SerialPortAdapter (2026-12-21 增补 — 通信协议补全 M1–M5)
+
+> 通信矩阵补全预留缺口: Bluetooth 占位 → 真实现, SerialPortAdapter 占位 → 真实现。
+> 方案依据 `docs/specs/soul-bluetooth/spec.md` (形态 B 独立能力库 + protocol 薄壳 Adapter)。
+
+- **M1**: 新增独立 `soul_bluetooth` target (零 network 依赖, Qt6::Bluetooth 可选链接,
+  `SOUL_ENABLE_BLUETOOTH` 开关, BT OFF 纯逻辑照常构建):
+  - `BleUuid` (16/128 位, 蓝牙基础 UUID 自动归一化) / `BleError` / `BleState` / `BleDeviceInfo`
+  - `BleFrameCodec`: SOF+LEN+SEQ+TYPE+CRC16(CCITT-FALSE) 编解码, 支持粘包/半包/坏 CRC 重同步/
+    LEN 越界保护/缓冲自动回收
+- **M2**: `BleStreamSession` — `IBleStreamTransport` 注入式传输抽象; sendText/sendFile(内部 SHA-256)/
+  cancel; 滑动窗口(默认 4 帧) + 累计 ACK + 8 位选择确认位图 + 乱序缓存重排; 超时重发 500ms 起
+  x1.5 指数退避; 分片 180B (保留 20B MTU 降级); 进度 100ms 节流; 取消即清窗口并通知对端
+- **M3**: GATT 门面 `BleScanner`(LE 发现/服务过滤/去重/RSSI/错误分类) + `BleConnection`
+  (连接→发现服务→发现详情→Ready 状态机) + `BleService`(读写/CCCD 订阅/通知) +
+  `ble_qt_compat.h` 兼容层; 三个对外头 PIMPL, 对外零 `QLowEnergy*`/`QBluetooth*` 类型
+- **M4**: `BluetoothClientAdapter` 占位升级为门面薄壳, `NetworkFactory` `bluetooth://` 分支生效
+  (Adapter 留在 soul_network_protocol, 门面零 network 依赖不变)
+- **M5**: `SerialPortAdapter` 占位升级为真实现 — `serial://COM3?baud=115200&...` URL 参数化
+  (兼容 /dev/ttyUSB0), 可选 delimiter 分帧 + 半包缓存(上限 4MB), `QIODevice` 注入式测试,
+  `QSerialPort::errorOccurred` 延迟释放防信号内销毁, `SOUL_HAS_PROTOCOL_SERIAL` 条件编译,
+  Factory `serial://` 分支生效
+- 修复: `crc16` 默认 `length=-1` 未按整段计算; `handleData` 接收完成后对重复 DATA 帧静默吞帧
+  不回 ACK 导致发送端尾部 ACK 丢失后重传永不收敛 (由组合压力冒烟暴露)
+- 构建兼容: MSVC 2019 (Ninja + vcvars64) `/W4 /WX` 零告警; `windeployqt_post_build` 按
+  CONFIG 选择 debug/release (修复 Release 部署 debug DLL 报 0xc0000135)
+- 测试: unit 4 (frame_codec 16 用例 / stream_session 12 用例 / qt_compat 7 用例 /
+  serial_port_adapter 9 用例) + smoke 3 (codec 会话级 / 双会话虚拟链路 4 相位故障注入 /
+  GATT 生命周期收敛环境自适应); MinGW 与 MSVC Release 双工具链全绿, 架构检查通过
+- 已知遗留: BLE GATT 真机联调 (连接/订阅/notify) 待 NUS 外设; MSVC 构建脚本因 build_*
+  gitignore 规则暂未入库; NamedPipeAdapter/MqttClientAdapter 仍为占位
+
+---
+
 ## [3.0.0] - 2026-08-09
 
 **版本类型**: MAJOR (API / Architecture Freeze; ABI Baseline Prepared)
