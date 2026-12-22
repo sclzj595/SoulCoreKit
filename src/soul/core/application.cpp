@@ -129,6 +129,7 @@ int Application::execute() {
     } catch (const std::exception& e) {
         std::cerr << "[ERROR] Application::configure() threw exception: " << e.what() << std::endl;
         return -1;
+        // Blanket catch: configure() override may throw unknown types; logged and startup aborted cleanly
     } catch (...) {
         std::cerr << "[ERROR] Application::configure() threw unknown exception" << std::endl;
         return -1;
@@ -152,6 +153,7 @@ int Application::execute() {
     } catch (const std::exception& e) {
         std::cerr << "[ERROR] Application::registerModules() threw exception: " << e.what() << std::endl;
         return -1;
+        // Blanket catch: registerModules() override may throw unknown types; logged and startup aborted cleanly
     } catch (...) {
         std::cerr << "[ERROR] Application::registerModules() threw unknown exception" << std::endl;
         return -1;
@@ -182,6 +184,7 @@ int Application::execute() {
         onStarted();
     } catch (const std::exception& e) {
         std::cerr << "[ERROR] Application::onStarted() threw exception: " << e.what() << std::endl;
+            // Blanket catch: onStarted() hook may throw unknown types; logged so startup sequence continues
     } catch (...) {
         std::cerr << "[ERROR] Application::onStarted() threw unknown exception" << std::endl;
     }
@@ -190,6 +193,7 @@ int Application::execute() {
             cb();
         } catch (const std::exception& e) {
             std::cerr << "[ERROR] startup callback threw exception: " << e.what() << std::endl;
+            // Blanket catch: startup callback may throw unknown types; isolation keeps remaining callbacks running
         } catch (...) {
             std::cerr << "[ERROR] startup callback threw unknown exception" << std::endl;
         }
@@ -208,6 +212,7 @@ int Application::execute() {
         onStopping();
     } catch (const std::exception& e) {
         std::cerr << "[ERROR] Application::onStopping() threw exception: " << e.what() << std::endl;
+            // Blanket catch: onStopping() hook may throw unknown types; logged so shutdown sequence continues
     } catch (...) {
         std::cerr << "[ERROR] Application::onStopping() threw unknown exception" << std::endl;
     }
@@ -223,6 +228,7 @@ int Application::execute() {
             cb();
         } catch (const std::exception& e) {
             std::cerr << "[ERROR] shutdown callback threw exception: " << e.what() << std::endl;
+            // Blanket catch: shutdown callback may throw unknown types; isolation keeps remaining callbacks running
         } catch (...) {
             std::cerr << "[ERROR] shutdown callback threw unknown exception" << std::endl;
         }
@@ -411,6 +417,7 @@ bool Application::initializeModules() {
             }
             m_initializedModules.clear();
             return false;
+            // Blanket catch: module init may throw unknown types; logged and rolled back to keep the application alive
         } catch (...) {
             SC_ERROR(QString("Application: module '%1' init threw unknown exception")
                          .arg(QString::fromStdString(module->name()))
@@ -455,6 +462,7 @@ bool Application::startModules() {
                          .toStdString());
             rollbackStartedModules();
             return false;
+            // Blanket catch: module start may throw unknown types; logged and rolled back to keep the application alive
         } catch (...) {
             SC_ERROR(QString("Application: module '%1' start threw unknown exception")
                          .arg(QString::fromStdString(module->name()))

@@ -112,6 +112,7 @@ void InMemoryMessageBus::publish(const QString& channel, const Message& message)
 
         try {
             sub->invoke(msgPtr);
+            // Blanket catch: subscriber callback may throw arbitrary types; isolate and invalidate so one bad subscriber cannot break the dispatch loop
         } catch (...) {
             sub->invalidate();
         }
@@ -133,6 +134,7 @@ void InMemoryMessageBus::publish(const QString& channel,
 
         try {
             sub->invoke(message);
+            // Blanket catch: subscriber callback may throw arbitrary types; isolate and invalidate so one bad subscriber cannot break the dispatch loop
         } catch (...) {
             sub->invalidate();
         }
