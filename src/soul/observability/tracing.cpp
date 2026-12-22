@@ -78,8 +78,7 @@ SpanContext Tracer::parseTraceparent(const std::string& header) {
     ctx.spanId  = parts[2];
     try {
         ctx.sampled = (std::stoul(parts[3], nullptr, 16) & 0x01u) != 0;
-    // Blanket catch: malformed sampled flag in trace header keeps default sampling state
-    } catch (...) {
+    } catch (...) { // Blanket catch: malformed sampled flag in trace header keeps default sampling state
         return ctx;
     }
     return ctx;

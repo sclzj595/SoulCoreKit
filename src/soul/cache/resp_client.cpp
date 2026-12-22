@@ -371,8 +371,7 @@ private:
         if (s.empty()) return 0;
         try {
             return std::stoll(s);
-        // Blanket catch: malformed numeric header parsed leniently as 0 (invalid bulk/array length yields empty value)
-        } catch (...) {
+        } catch (...) { // Blanket catch: malformed numeric header parsed leniently as 0 (invalid bulk/array length yields empty value)
             return 0;
         }
     }
